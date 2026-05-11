@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini TryHackMe</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+    --blue: #58a6ff;
+    --purple: #bc8cff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; min-height: 100vh; }
+
+  /* Nav */
+  nav { background: var(--bg2); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .nav-logo { font-weight: 700; font-size: 18px; color: var(--green); letter-spacing: -0.5px; }
+  .nav-logo span { color: var(--text); }
+  .nav-user { display: flex; align-items: center; gap: 10px; }
+  .nav-user input { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 6px 12px; border-radius: 6px; font-size: 13px; outline: none; width: 160px; }
+  .nav-user input:focus { border-color: var(--blue); }
+
+  /* Layout */
+  .container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+  h2 { font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; margin-bottom: 28px; border-bottom: 1px solid var(--border); }
+  .tab { padding: 10px 16px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: color .15s; font-size: 14px; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-color: var(--green); }
+
+  /* Panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Room cards */
+  .rooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .room-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; transition: border-color .15s; }
+  .room-card:hover { border-color: var(--blue); }
+  .room-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+  .room-title { font-weight: 600; font-size: 15px; }
+  .badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .badge-easy { background: rgba(63,185,80,.15); color: var(--green); }
+  .badge-medium { background: rgba(210,153,34,.15); color: var(--amber); }
+  .badge-hard { background: rgba(248,81,73,.15); color: var(--red); }
+  .room-desc { color: var(--muted); font-size: 13px; margin-bottom: 12px; line-height: 1.5; }
+  .room-meta { display: flex; gap: 16px; margin-bottom: 16px; font-size: 12px; color: var(--muted); }
+  .room-meta span { display: flex; align-items: center; gap: 4px; }
+  .btn { padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 600; transition: opacity .15s; }
+  .btn:hover { opacity: .85; }
+  .btn-green { background: var(--green); color: #000; }
+  .btn-red { background: var(--red); color: #fff; }
+  .btn-blue { background: var(--blue); color: #000; }
+  .btn-ghost { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+  /* Sessions */
+  .session-list { display: flex; flex-direction: column; gap: 12px; }
+  .session-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; }
+  .session-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .session-title { font-weight: 600; font-size: 14px; }
+  .session-meta { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  .session-actions { display: flex; gap: 8px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 6px; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .progress-bar { background: var(--bg3); border-radius: 4px; height: 6px; margin-top: 8px; }
+  .progress-fill { background: var(--green); height: 100%; border-radius: 4px; transition: width .3s; }
+
+  /* Console */
+  .console-container { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .console-toolbar { padding: 10px 16px; background: var(--bg3); border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; }
+  .console-toolbar span { font-size: 12px; color: var(--muted); }
+
+  /* Flag submit */
+  .flag-panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; margin-top: 16px; }
+  .flag-input-row { display: flex; gap: 10px; margin-top: 12px; }
+  .flag-input { flex: 1; background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 6px; font-family: monospace; font-size: 13px; outline: none; }
+  .flag-input:focus { border-color: var(--blue); }
+  .flag-select { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 8px 10px; border-radius: 6px; font-size: 13px; outline: none; }
+  .toast { position: fixed; bottom: 24px; right: 24px; padding: 12px 20px; border-radius: 8px; font-size: 13px; font-weight: 600; z-index: 999; animation: slideIn .2s ease; }
+  .toast-success { background: rgba(63,185,80,.15); border: 1px solid var(--green); color: var(--green); }
+  .toast-error { background: rgba(248,81,73,.15); border: 1px solid var(--red); color: var(--red); }
+  @keyframes slideIn { from{transform:translateY(10px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+  .empty-icon { font-size: 40px; margin-bottom: 12px; }
+
+  /* Spinner */
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">Mini<span>THM</span></div>
+  <div class="nav-user">
+    <label style="color:var(--muted);font-size:13px">Pseudo :</label>
+    <input type="text" id="username-input" placeholder="votrepseudo" value="player1">
+  </div>
+</nav>
+
+<div class="container">
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('rooms')">🏠 Rooms</div>
+    <div class="tab" onclick="switchTab('sessions')">⚡ Mes sessions</div>
+    <div class="tab" onclick="switchTab('console')">🖥️ Console</div>
+  </div>
+
+  <!-- ROOMS -->
+  <div id="tab-rooms" class="panel active">
+    <h2>Catalogue des rooms</h2>
+    <div class="rooms-grid" id="rooms-grid">
+      <div class="empty"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- SESSIONS -->
+  <div id="tab-sessions" class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <h2>Mes sessions actives</h2>
+      <button class="btn btn-ghost btn-sm" onclick="loadSessions()">↺ Rafraîchir</button>
+    </div>
+    <div class="session-list" id="session-list">
+      <div class="empty"><div class="spinner"></div></div>
+    </div>
+  </div>
+
+  <!-- CONSOLE -->
+  <div id="tab-console" class="panel">
+    <div id="no-console-selected" class="empty">
+      <div class="empty-icon">🖥️</div>
+      <p>Sélectionnez une session active pour ouvrir la console.</p>
+    </div>
+    <div id="console-view" class="hidden">
+      <div class="console-container">
+        <div class="console-toolbar">
+          <span id="console-session-label">—</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;padding:32px">
+          <button id="open-console-btn" class="btn btn-green" disabled>🖥 Ouvrir la console dans un nouvel onglet</button>
+        </div>
+      </div>
+      <div class="flag-panel">
+        <h2 style="margin-bottom:4px">Soumettre un flag</h2>
+        <p style="color:var(--muted);font-size:13px">Format attendu : <code style="background:var(--bg3);padding:2px 6px;border-radius:4px;font-family:monospace">THM{XXXXXXXXXXXXXXXX}</code></p>
+        <div class="flag-input-row">
+          <select class="flag-select" id="flag-index-select">
+            <option value="0">Flag 0</option>
+          </select>
+          <input class="flag-input" type="text" id="flag-input" placeholder="THM{...}">
+          <button class="btn btn-green" onclick="submitFlag()">Valider</button>
+        </div>
+        <div id="flag-progress" style="margin-top:14px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let currentSessionId = null;
+let currentSession = null;
+
+// --- Utils ---
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg, type='success') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function username() {
+  return document.getElementById('username-input').value.trim() || 'player';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  const idx = ['rooms','sessions','console'].indexOf(name);
+  document.querySelectorAll('.tab')[idx].classList.add('active');
+  document.getElementById(`tab-${name}`).classList.add('active');
+  if (name === 'sessions') loadSessions();
+}
+
+function diffBadge(diff) {
+  const map = { 'Facile': 'easy', 'Moyen': 'medium', 'Difficile': 'hard' };
+  return `<span class="badge badge-${map[diff] || 'easy'}">${diff}</span>`;
+}
+
+function timeLeft(exp) {
+  const s = Math.max(0, Math.floor(exp - Date.now()/1000));
+  if (s === 0) return 'Expirée';
+  const m = Math.floor(s/60);
+  const h = Math.floor(m/60);
+  if (h > 0) return `${h}h ${m%60}min`;
+  return `${m}min ${s%60}s`;
+}
+
+// --- Rooms ---
+async function loadRooms() {
+  const res = await fetch(`${API}/rooms`);
+  const rooms = await res.json();
+  const grid = document.getElementById('rooms-grid');
+  grid.innerHTML = rooms.map(r => `
+    <div class="room-card">
+      <div class="room-card-header">
+        <div class="room-title">${escHtml(r.title)}</div>
+        ${diffBadge(r.difficulty)}
+      </div>
+      <div class="room-desc">${escHtml(r.description)}</div>
+      <div class="room-meta">
+        <span>📂 ${escHtml(r.category)}</span>
+        <span>🚩 ${escHtml(String(r.flags_count))} flag${r.flags_count>1?'s':''}</span>
+      </div>
+      <button class="btn btn-green" onclick="startSession('${escHtml(r.id)}', this)">
+        ▶ Démarrer
+      </button>
+    </div>
+  `).join('');
+}
+
+async function startSession(roomId, btn) {
+  const user = username();
+  if (!user) { toast('Entrez un pseudo en haut à droite', 'error'); return; }
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div>';
+  try {
+    const res = await fetch(`${API}/sessions`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ username: user, room_id: roomId })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Erreur');
+    toast('Session démarrée ! Ouverture de la console...');
+    await new Promise(r => setTimeout(r, 2000));
+    openConsole(data.session_id, roomId);
+    switchTab('console');
+  } catch(e) {
+    toast(e.message, 'error');
+    btn.disabled = false;
+    btn.innerHTML = '▶ Démarrer';
+  }
+}
+
+// --- Sessions ---
+async function loadSessions() {
+  const list = document.getElementById('session-list');
+  list.innerHTML = '<div class="empty"><div class="spinner"></div></div>';
+  const res = await fetch(`${API}/sessions?username=${encodeURIComponent(username())}`);
+  const sessions = await res.json();
+  if (!sessions.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">💤</div><p>Aucune session active. Lancez une room !</p></div>';
+    return;
+  }
+  list.innerHTML = sessions.map(s => `
+    <div class="session-card" id="sess-${s.id}">
+      <div class="session-header">
+        <div class="session-title">
+          <span class="status-dot"></span>${s.room_id} — ${s.username}
+        </div>
+        <span style="font-size:12px;color:var(--muted)">⏱ ${timeLeft(s.expires_at)}</span>
+      </div>
+      <div class="session-meta">ID : <code style="font-size:11px">${s.id}</code></div>
+      <div class="session-actions">
+        <button class="btn btn-blue btn-sm" onclick="openConsole('${s.id}','${s.room_id}');switchTab('console')">🖥 Console</button>
+        <button class="btn btn-ghost btn-sm" onclick="resetSession('${s.id}', this)">↺ Reset</button>
+        <button class="btn btn-red btn-sm" onclick="destroySession('${s.id}', this)">✕ Détruire</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function resetSession(sessionId, btn) {
+  if (!confirm('Réinitialiser la session ? La progression sera perdue.')) return;
+  btn.disabled = true;
+  try {
+    const res = await fetch(`${API}/sessions/${sessionId}/reset`, { method: 'POST' });
+    if (!res.ok) throw new Error((await res.json()).detail);
+    toast('Session réinitialisée');
+    loadSessions();
+    if (currentSessionId === sessionId) openConsole(sessionId, currentSession?.room_id);
+  } catch(e) { toast(e.message, 'error'); }
+  btn.disabled = false;
+}
+
+async function destroySession(sessionId, btn) {
+  if (!confirm('Détruire définitivement cette session ?')) return;
+  btn.disabled = true;
+  try {
+    await fetch(`${API}/sessions/${sessionId}`, { method: 'DELETE' });
+    toast('Session détruite');
+    loadSessions();
+    if (currentSessionId === sessionId) {
+      currentSessionId = null;
+      document.getElementById('no-console-selected').classList.remove('hidden');
+      document.getElementById('console-view').classList.add('hidden');
+    }
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// --- Console ---
+async function openConsole(sessionId, roomId) {
+  currentSessionId = sessionId;
+  document.getElementById('no-console-selected').classList.add('hidden');
+  document.getElementById('console-view').classList.remove('hidden');
+  document.getElementById('console-session-label').textContent = `Session : ${sessionId.slice(0,12)}... | Room : ${roomId}`;
+
+  const btn = document.getElementById('open-console-btn');
+  btn.disabled = true;
+
+  try {
+    const res = await fetch(`${API}/sessions/${sessionId}`);
+    const s = await res.json();
+    currentSession = s;
+    btn.disabled = false;
+    btn.onclick = () => window.open(`http://localhost:${s.ttyd_port}/`, '_blank');
+  } catch(e) {
+    toast('Erreur chargement console: ' + e.message, 'error');
+  }
+
+  // Setup flag selector
+  const rooms = window._rooms || [];
+  const room = rooms.find(r => r.id === roomId);
+  const n = room ? room.flags_count : 1;
+  const sel = document.getElementById('flag-index-select');
+  sel.innerHTML = Array.from({length:n},(_,i)=>`<option value="${i}">Flag ${i}</option>`).join('');
+  loadFlagProgress(sessionId, n);
+}
+
+async function loadFlagProgress(sessionId, total) {
+  try {
+    const res = await fetch(`${API}/sessions/${sessionId}`);
+    const s = await res.json();
+    const solved = s.solved_flags || [];
+    const bar = Math.round((solved.length / total) * 100);
+    document.getElementById('flag-progress').innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px">
+        <span>Progression</span><span>${solved.length}/${total} flags</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${bar}%"></div></div>
+      ${solved.length===total?'<p style="color:var(--green);font-weight:600;margin-top:8px">🎉 Room complétée !</p>':''}
+    `;
+  } catch(e) {}
+}
+
+async function submitFlag() {
+  if (!currentSessionId) return;
+  const flag = document.getElementById('flag-input').value.trim();
+  const index = parseInt(document.getElementById('flag-index-select').value);
+  if (!flag) { toast('Entrez un flag', 'error'); return; }
+  try {
+    const res = await fetch(`${API}/flags/submit`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ session_id: currentSessionId, flag, flag_index: index })
+    });
+    const data = await res.json();
+    toast(data.message, data.correct ? 'success' : 'error');
+    if (data.correct) {
+      document.getElementById('flag-input').value = '';
+      const room = (window._rooms||[]).find(r => r.id === (currentSession?.room_id));
+      loadFlagProgress(currentSessionId, data.total);
+    }
+  } catch(e) { toast('Erreur réseau', 'error'); }
+}
+
+// --- Init ---
+(async function init() {
+  const res = await fetch(`${API}/rooms`);
+  window._rooms = await res.json();
+  loadRooms();
+})();
+</script>
+</body>
+</html>
