@@ -54,6 +54,23 @@ ROOM_DESCRIPTIONS = {
         "category": "Web",
         "difficulty": "Facile",
         "flags_count": 3,
+        "hints": [
+            {
+                "flag": 0,
+                "question": "Un fichier caché existe dans la racine du serveur web. Listez les fichiers avec ls -la /var/www/html/",
+                "hints": ["Les fichiers cachés commencent par un point (.)", "Essayez : cat /var/www/html/.secret_flag"]
+            },
+            {
+                "flag": 1,
+                "question": "La page de recherche est vulnérable à l'injection SQL. Accédez au site web sur le port 80.",
+                "hints": ["Essayez : ' OR 1=1 --", "Il existe une table 'secret' dans la base de données", "UNION SELECT flag FROM secret --"]
+            },
+            {
+                "flag": 2,
+                "question": "Un flag est caché dans les en-têtes HTTP ou les cookies de la page principale.",
+                "hints": ["Ouvrez les DevTools (F12) → onglet Application → Cookies", "Cherchez le cookie 'admin_flag'"]
+            }
+        ]
     },
     "forensics": {
         "title": "Digital Forensics",
@@ -61,6 +78,18 @@ ROOM_DESCRIPTIONS = {
         "category": "Forensics",
         "difficulty": "Moyen",
         "flags_count": 2,
+        "hints": [
+            {
+                "flag": 0,
+                "question": "Analysez le binaire service_binary dans ~/challenge/",
+                "hints": ["Utilisez la commande : strings service_binary", "Cherchez une chaîne au format THM{...}"]
+            },
+            {
+                "flag": 1,
+                "question": "Un flag est encodé dans le fichier system.log",
+                "hints": ["Cherchez les lignes avec grep 'DEBUG' system.log", "Décodez avec : echo 'VALEUR' | base64 -d"]
+            }
+        ]
     },
     "ad-lab": {
         "title": "Active Directory Lab",
@@ -68,6 +97,28 @@ ROOM_DESCRIPTIONS = {
         "category": "AD / Network",
         "difficulty": "Difficile",
         "flags_count": 4,
+        "hints": [
+            {
+                "flag": 0,
+                "question": "Énumérez les partages SMB disponibles sur localhost",
+                "hints": ["Essayez : smbclient -L //localhost -N", "Accédez au partage public : smbclient //localhost/public -N"]
+            },
+            {
+                "flag": 1,
+                "question": "Des credentials sont cachés dans le partage public. Utilisez-les pour accéder au partage HR.",
+                "hints": ["Lisez le fichier notice.txt dans le partage public", "Essayez : smbclient //localhost/hr -U jdupont"]
+            },
+            {
+                "flag": 2,
+                "question": "Accédez au partage IT avec le bon compte.",
+                "hints": ["Le compte mmartin a accès au partage IT", "Mot de passe dans les fichiers RH"]
+            },
+            {
+                "flag": 3,
+                "question": "Trouvez et utilisez les credentials admin pour accéder au partage admin.",
+                "hints": ["Le compte admin_svc a accès au partage admin", "Cherchez le mot de passe dans le partage IT"]
+            }
+        ]
     },
 }
 

@@ -339,6 +339,35 @@ async function openConsole(sessionId, roomId) {
     toast('Erreur chargement console: ' + e.message, 'error');
   }
 
+  // Afficher les objectifs de la room
+  const roomData = (window._rooms || []).find(r => r.id === roomId);
+  const hintsHtml = roomData && roomData.hints ? roomData.hints.map((h, i) => `
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:10px;">
+      <div style="font-weight:600;color:var(--text);margin-bottom:8px;">🎯 Flag ${h.flag} — ${escHtml(h.question)}</div>
+      <div id="hints-${i}" style="display:none;margin-top:8px;">
+        ${h.hints.map(hint => `<div style="color:var(--muted);font-size:12px;padding:4px 0;border-left:2px solid var(--green);padding-left:8px;margin-bottom:4px;">💡 ${escHtml(hint)}</div>`).join('')}
+      </div>
+      <button onclick="document.getElementById('hints-${i}').style.display=document.getElementById('hints-${i}').style.display==='none'?'block':'none'"
+        style="background:none;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:4px;cursor:pointer;font-size:12px;margin-top:6px;">
+        Voir les indices
+      </button>
+    </div>
+  `).join('') : '';
+
+  let objectifsPanel = document.getElementById('objectifs-panel');
+  if (!objectifsPanel) {
+    objectifsPanel = document.createElement('div');
+    objectifsPanel.id = 'objectifs-panel';
+    objectifsPanel.style.cssText = 'margin-top:16px;';
+    document.getElementById('console-view').appendChild(objectifsPanel);
+  }
+  objectifsPanel.innerHTML = `
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:20px;">
+      <h2 style="font-size:16px;font-weight:600;margin-bottom:14px;">📋 Objectifs de la room</h2>
+      ${hintsHtml || '<p style="color:var(--muted)">Aucun objectif défini.</p>'}
+    </div>
+  `;
+
   // Setup flag selector
   const rooms = window._rooms || [];
   const room = rooms.find(r => r.id === roomId);
